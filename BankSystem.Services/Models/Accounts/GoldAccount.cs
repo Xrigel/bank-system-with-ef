@@ -27,7 +27,7 @@ public class GoldAccount : BankAccount
     {
     }
 
-    protected override decimal Overdraft => 3 * this.BonusPoints;
+    public override decimal Overdraft => 3 * this.BonusPoints;
 
     protected override int CalculateDepositRewardPoints(decimal amount)
     {

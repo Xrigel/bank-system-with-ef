@@ -24,7 +24,10 @@ public class StandardAccount : BankAccount
         : base(owner, currencyCode, numberGenerator, initialBalance)
     {
     }
-    protected override decimal Overdraft => 0;
+
+    // Fixed access modifier to match the base class
+    public override decimal Overdraft => 0;
+
     protected override int CalculateDepositRewardPoints(decimal amount)
     {
         return (int)Math.Max(Math.Floor(this.Balance / StandardBalanceCostPerPoint), 0);

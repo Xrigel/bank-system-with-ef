@@ -27,7 +27,8 @@ public class SilverAccount : BankAccount
     {
     }
 
-    protected override decimal Overdraft => 2 * this.BonusPoints;
+    // Fixed access modifier to match the base class
+    public override decimal Overdraft => 2 * this.BonusPoints;
 
     protected override int CalculateDepositRewardPoints(decimal amount)
     {
