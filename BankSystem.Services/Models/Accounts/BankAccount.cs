@@ -1,90 +1,77 @@
 using BankSystem.Services.Generators;
 
-namespace BankSystem.Services.Models.Accounts;
-
-public abstract class BankAccount
+namespace BankSystem.Services.Models.Accounts
 {
-    public string Number { get; set; }
-    public decimal Balance { get; set; }
-    public string CurrencyCode { get; set; }
-    public AccountOwner AccountOwner { get; set; }
-    public int BonusPoints { get; set; }
-
-    private readonly List<AccountCashOperation> operations = [];
-
-    public abstract decimal Overdraft { get; }
-
-    protected BankAccount(AccountOwner owner, string currencyCode, IUniqueNumberGenerator numberGenerator)
-#pragma warning disable CA1062 // Validate arguments of public methods
-        : this(owner, currencyCode, numberGenerator.Generate(), 0m) { }
-#pragma warning restore CA1062 // Validate arguments of public methods
-
-    protected BankAccount(AccountOwner owner, string currencyCode, Func<string> numberGenerator)
-#pragma warning disable CA1062 // Validate arguments of public methods
-        : this(owner, currencyCode, numberGenerator(), 0m) { }
-#pragma warning restore CA1062 // Validate arguments of public methods
-
-    protected BankAccount(AccountOwner owner, string currencyCode, IUniqueNumberGenerator numberGenerator, decimal initialBalance)
-#pragma warning disable CA1062 // Validate arguments of public methods
-        : this(owner, currencyCode, numberGenerator.Generate(), initialBalance) { }
-#pragma warning restore CA1062 // Validate arguments of public methods
-
-    protected BankAccount(AccountOwner owner, string currencyCode, Func<string> numberGenerator, decimal initialBalance)
-#pragma warning disable CA1062 // Validate arguments of public methods
-        : this(owner, currencyCode, numberGenerator(), initialBalance) { }
-#pragma warning restore CA1062 // Validate arguments of public methods
-
-    private BankAccount(AccountOwner owner, string currencyCode, string number, decimal initialBalance)
+    public abstract class BankAccount
     {
-        this.AccountOwner = owner ?? throw new ArgumentNullException(nameof(owner));
-        this.CurrencyCode = string.IsNullOrWhiteSpace(currencyCode) ? throw new ArgumentException("Invalid currency code.", nameof(currencyCode)) : currencyCode;
-        this.Number = string.IsNullOrWhiteSpace(number) ? throw new ArgumentException("Account number must be generated.", nameof(number)) : number;
-        this.Balance = initialBalance;
-        this.BonusPoints = 0;
+        private readonly List<AccountCashOperation> _operations;
 
-        owner.Add(this);
-    }
-
-#pragma warning disable CA1002 // Do not expose generic lists
-#pragma warning disable CA1024 // Use properties where appropriate
-    public List<AccountCashOperation> GetAllOperations() => new(this.operations);
-#pragma warning restore CA1024 // Use properties where appropriate
-#pragma warning restore CA1002 // Do not expose generic lists
-
-    public void Deposit(decimal amount, DateTime date, string note = "")
-    {
-        if (amount <= 0)
+        public string Number { get; }
+        public decimal Balance { get; protected set; }
+        public string CurrencyCode { get; }
+        public AccountOwner AccountOwner { get; }
+        public int BonusPoints { get; protected set; }
+        public abstract decimal Overdraft { get; }
+        protected BankAccount(AccountOwner accountOwner, string currencyCode, IUniqueNumberGenerator uniqueNumberGenerator, decimal initialBalance = 0)
+            : this(accountOwner, currencyCode, () => uniqueNumberGenerator.Generate(), initialBalance)
         {
-            throw new ArgumentException("Deposit amount must be positive.", nameof(amount));
+        }
+        protected BankAccount(AccountOwner accountOwner, string currencyCode, Func<string> numberGenerator, decimal initialBalance = 0)
+        {
+            this.AccountOwner = accountOwner ?? throw new ArgumentNullException(nameof(accountOwner));
+            this.CurrencyCode = currencyCode ?? throw new ArgumentNullException(nameof(currencyCode));
+            this.Number = numberGenerator?.Invoke() ?? throw new ArgumentNullException(nameof(numberGenerator));
+            this.Balance = initialBalance;
+            this._operations = [];
+            this.AccountOwner.Add(this);
+
+            if (initialBalance > 0)
+            {
+                this._operations.Add(new AccountCashOperation(initialBalance, DateTime.Now, "Initial Deposit"));
+            }
         }
 
-        this.Balance += amount;
-        this.BonusPoints += this.CalculateDepositRewardPoints(amount);
-        this.operations.Add(new AccountCashOperation(amount, date, note));
-    }
 
-    public void Withdraw(decimal amount, DateTime date, string note = "")
-    {
-        if (amount <= 0)
+        public IReadOnlyList<AccountCashOperation> GetAllOperations()
         {
-            throw new ArgumentException("Withdraw amount must be positive.", nameof(amount));
+            return this._operations.AsReadOnly();
         }
 
-        if (this.Balance - amount < -this.Overdraft)
+        public void Deposit(decimal amount, DateTime date, string note = "")
         {
-            throw new InvalidOperationException("Withdrawal exceeds overdraft limit.");
+            if (amount <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(amount), "Deposit amount must be positive.");
+            }
+
+            this.Balance += amount;
+            this.BonusPoints += this.CalculateDepositRewardPoints(amount);
+            this._operations.Add(new AccountCashOperation(amount, date, note));
         }
 
-        this.Balance -= amount;
-        this.BonusPoints += this.CalculateWithdrawRewardPoints(amount);
-        this.operations.Add(new AccountCashOperation(-amount, date, note));
-    }
+        public void Withdraw(decimal amount, DateTime date, string note = "")
+        {
+            if (amount <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(amount), "Withdrawal amount must be positive.");
+            }
 
-    public override string ToString()
-    {
-        return $"{this.AccountOwner}. No:{this.Number}. Balance: {this.Balance}{this.CurrencyCode}.\\n\"";
-    }
+            if (this.Balance + this.Overdraft < amount)
+            {
+                throw new InvalidOperationException("Insufficient funds.");
+            }
 
-    protected abstract int CalculateDepositRewardPoints(decimal amount);
-    protected abstract int CalculateWithdrawRewardPoints(decimal amount);
+            this.Balance -= amount;
+            this.BonusPoints += this.CalculateWithdrawRewardPoints(amount);
+            this._operations.Add(new AccountCashOperation(-amount, date, note));
+        }
+
+        protected internal abstract int CalculateDepositRewardPoints(decimal amount);
+        protected internal abstract int CalculateWithdrawRewardPoints(decimal amount);
+
+        public override string ToString()
+        {
+            return $"{this.AccountOwner.FirstName} {this.AccountOwner.LastName}, {this.AccountOwner.Email}. No:{this.Number}. Balance: {this.Balance}{this.CurrencyCode}.\\n";
+        }
+    }
 }

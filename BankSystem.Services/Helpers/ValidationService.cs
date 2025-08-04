@@ -1,42 +1,31 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace BankSystem.Services.Helpers;
-
-public static class ValidatorService
+namespace BankSystem.Services.Helpers
 {
-    private static readonly Regex EmailRegex = new Regex(
-        @"^[^@\s]+@[^@\s]+\.[^@\s]+$",
-        RegexOptions.Compiled | RegexOptions.IgnoreCase
-    );
-
-    public static bool IsCurrencyValid(string currencyCode)
+    public static class ValidatorService
     {
-        if (string.IsNullOrWhiteSpace(currencyCode))
+        public static bool IsCurrencyValid(this string currencyCode)
         {
-            return false;
-        }
-
-        var cultures = CultureInfo.GetCultures(CultureTypes.SpecificCultures);
-        foreach (var culture in cultures)
-        {
-            var region = new RegionInfo(culture.Name);
-            if (region.ISOCurrencySymbol.Equals(currencyCode, StringComparison.OrdinalIgnoreCase))
+            if (string.IsNullOrWhiteSpace(currencyCode))
             {
-                return true;
+                return false;
             }
+
+            return CultureInfo.GetCultures(CultureTypes.SpecificCultures)
+                              .Select(culture => new RegionInfo(culture.LCID))
+                              .Any(region => region.ISOCurrencySymbol.Equals(currencyCode, StringComparison.OrdinalIgnoreCase));
         }
 
-        return false;
-    }
-
-    public static bool IsEmailValid(string email)
-    {
-        if (string.IsNullOrWhiteSpace(email))
+        public static bool IsEmailValid(this string email)
         {
-            return false;
-        }
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                return false;
+            }
 
-        return EmailRegex.IsMatch(email);
+            string emailPattern = @"^[^@\s]+@[^@\s]+\.[^@\s]+$";
+            return Regex.IsMatch(email, emailPattern, RegexOptions.IgnoreCase);
+        }
     }
 }

@@ -1,66 +1,60 @@
-using System.Text.RegularExpressions;
 using BankSystem.Services.Models.Accounts;
+using System.Text.RegularExpressions;
 
-namespace BankSystem.Services.Models;
-public class AccountOwner
+namespace BankSystem.Services.Models
 {
-    public AccountOwner(string firstName, string lastName, string email)
+    public class AccountOwner
     {
-        VerifyString(firstName, nameof(firstName));
-        VerifyString(lastName, nameof(lastName));
-        VerifyString(email, nameof(email));
-        ArgumentException.ThrowIfNullOrEmpty(email);
-        ValidateEmail(email);
-        this.FirstName = firstName;
-        this.LastName = lastName;
-        this.Email = email;
-        this.AccountsList = [];
-    }
+        public string FirstName { get; }
+        public string LastName { get; }
+        public string Email { get; }
+        private readonly List<BankAccount> _bankAccounts;
 
-    private static readonly Regex EmailRegex = new Regex(
-        @"^[^@\s]+@[^@\s]+\.[^@\s]+$",
-        RegexOptions.Compiled | RegexOptions.IgnoreCase
-    );
-    public string FirstName { get; set; }
-    public string LastName { get; set; }
-    public string Email { get; set; }
-    private List<BankAccount> AccountsList { get; set; }
-    public static void ValidateEmail(string email)
-    {
-        if (email == null || string.IsNullOrWhiteSpace(email))
+        public AccountOwner(string firstName, string lastName, string email)
         {
-            throw new ArgumentException("Email cannot be null or empty.", nameof(email));
+            if (string.IsNullOrWhiteSpace(firstName))
+            {
+                throw new ArgumentException("First name cannot be null or empty.", nameof(firstName));
+            }
+            this.FirstName = firstName;
+
+            if (string.IsNullOrWhiteSpace(lastName))
+            {
+                throw new ArgumentException("Last name cannot be null or empty.", nameof(lastName));
+            }
+            this.LastName = lastName;
+
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                throw new ArgumentException("Email cannot be null or empty.", nameof(email));
+            }
+
+            if (!Regex.IsMatch(email, @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
+            {
+                throw new ArgumentException("Invalid email format.", nameof(email));
+            }
+            this.Email = email;
+
+            this._bankAccounts = [];
         }
 
-        if (!EmailRegex.IsMatch(email))
+        public override string ToString()
         {
-            throw new ArgumentException("Invalid email format.", nameof(email));
+            return $"{this.FirstName} {this.LastName}, {this.Email}.";
+        }
+
+        public void Add(BankAccount account)
+        {
+            ArgumentNullException.ThrowIfNull(account);
+            if (!this._bankAccounts.Contains(account))
+            {
+                this._bankAccounts.Add(account);
+            }
+        }
+
+        public IReadOnlyList<BankAccount> Accounts()
+        {
+            return this._bankAccounts.AsReadOnly();
         }
     }
-    public override string ToString()
-    {
-        string answer = $"{this.FirstName} {this.LastName}, {this.Email}.";
-        return answer;
-    }
-
-    public void Add(BankAccount account)
-    {
-        ArgumentNullException.ThrowIfNull(account);
-        ArgumentNullException.ThrowIfNull(this.AccountsList);
-        this.AccountsList.Add(account);
-    }
-
-    public ICollection<BankAccount> Accounts()
-    {
-        return this.AccountsList;
-    }
-
-    private static void VerifyString(string value, string name)
-    {
-        if (value == null || string.IsNullOrEmpty(value))
-        {
-            throw new ArgumentException("IsNull", name);
-        }
-    }
-
 }

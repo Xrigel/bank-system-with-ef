@@ -1,6 +1,7 @@
-namespace BankSystem.Services.Generators;
-public interface IUniqueNumberGenerator
+namespace BankSystem.Services.Generators
 {
-    string Generate();
+    public interface IUniqueNumberGenerator
+    {
+        string Generate();
+    }
 }
-

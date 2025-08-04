@@ -1,8 +1,10 @@
-namespace BankSystem.Services.Generators;
-public class GuidNumberGenerator : IUniqueNumberGenerator
+namespace BankSystem.Services.Generators
 {
-    public string Generate()
+    public class GuidNumberGenerator : IUniqueNumberGenerator
     {
-        return Guid.NewGuid().ToString("N");
+        public string Generate()
+        {
+            return Guid.NewGuid().ToString("N");
+        }
     }
 }

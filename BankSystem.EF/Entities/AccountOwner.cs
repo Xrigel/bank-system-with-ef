@@ -1,27 +1,24 @@
-using System.ComponentModel.DataAnnotations.Schema;
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
-namespace BankSystem.EF.Entities;
-
-[Table("account_owner")]
-public class AccountOwner
+namespace BankSystem.EF.Entities
 {
-    [Key]
-    [Column("account_owner_id")]
-    public int Id { get; set; }
+    [Table("account_owner")]
+    public class AccountOwner
+    {
+        [Key]
+        [Column("account_owner_id")]
+        public int Id { get; set; }
 
-    [Column("first_name")]
-    [MaxLength(100)]
-    public string FirstName { get; set; }
+        [Column("first_name")]
+        public string FirstName { get; set; } = string.Empty;
 
-    [Column("last_name")]
-    [MaxLength(100)]
-    public string LastName { get; set; }
+        [Column("last_name")]
+        public string LastName { get; set; } = string.Empty;
 
-    [Column("email")]
-    [MaxLength(255)]
-    [EmailAddress]
-    public string Email { get; set; }
+        [Column("email")]
+        public string Email { get; set; } = string.Empty;
 
-    public virtual ICollection<BankAccount> BankAccounts { get; set; } = new List<BankAccount>();
+        public ICollection<BankAccount> BankAccounts { get; set; } = [];
+    }
 }

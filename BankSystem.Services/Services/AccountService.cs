@@ -1,40 +1,32 @@
 using BankSystem.EF.Entities;
-using BankSystem.Services.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace BankSystem.Services.Services
 {
+    public class BankAccountFullInfoModel
+    {
+        public int BankAccountId { get; set; }
+        public string FirstName { get; set; } = string.Empty;
+        public string LastName { get; set; } = string.Empty;
+        public string AccountNumber { get; set; } = string.Empty;
+        public decimal Balance { get; set; }
+        public string CurrencyCode { get; set; } = string.Empty;
+        public int BonusPoints { get; set; }
+    }
+
     public class AccountService : IDisposable
     {
-        private readonly BankContext _context;
+        private readonly BankContext _dbContext;
         private bool _disposed;
 
-        public AccountService(BankContext context)
+        public AccountService(BankContext dbContext)
         {
-            this._context = context;
+            this._dbContext = dbContext;
         }
 
-        protected virtual void Dispose(bool disposing)
+        public async Task<IReadOnlyList<BankAccountFullInfoModel>> GetBankAccountsFullInfo()
         {
-            if (!this._disposed)
-            {
-                if (disposing)
-                {
-                    this._context.Dispose();
-                }
-                this._disposed = true;
-            }
-        }
-
-        public void Dispose()
-        {
-            this.Dispose(true);
-            GC.SuppressFinalize(this);
-        }
-
-        public IReadOnlyList<BankAccountFullInfoModel> GetBankAccountsFullInfo()
-        {
-            return this._context.BankAccounts
+            return await this._dbContext.Accounts
                 .Include(a => a.AccountOwner)
                 .Include(a => a.CurrencyCode)
                 .Select(a => new BankAccountFullInfoModel
@@ -47,7 +39,26 @@ namespace BankSystem.Services.Services
                     CurrencyCode = a.CurrencyCode.CurrenciesCode,
                     BonusPoints = a.BonusPoints
                 })
-                .ToList();
+                .ToListAsync();
+        }
+
+        protected virtual void Dispose(bool disposing)
+        {
+            if (!this._disposed)
+            {
+                if (disposing)
+                {
+                    this._dbContext.Dispose();
+                }
+
+                this._disposed = true;
+            }
+        }
+
+        public void Dispose()
+        {
+            this.Dispose(true);
+            GC.SuppressFinalize(this);
         }
     }
 }

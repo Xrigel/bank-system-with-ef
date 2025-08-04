@@ -1,20 +1,22 @@
-using System.Globalization;
 using BankSystem.Services.Helpers;
+using System.Globalization;
 
-namespace BankSystem.Services.Generators;
 
-public class BasedOnTickUniqueNumberGenerator : IUniqueNumberGenerator
+namespace BankSystem.Services.Generators
 {
-    public DateTime startingPoint { get; }
-    public BasedOnTickUniqueNumberGenerator(DateTime startingPoint)
+    public class BasedOnTickUniqueNumberGenerator : IUniqueNumberGenerator
     {
-        this.startingPoint = startingPoint;
-    }
-    public string Generate()
-    {
-        long elapsedTicks = (DateTime.Now - this.startingPoint).Ticks;
+        private readonly DateTime _startingPoint;
 
-        string ticks = elapsedTicks.ToString(CultureInfo.InvariantCulture);
-        return ticks.GenerateHash();
+        public BasedOnTickUniqueNumberGenerator(DateTime startingPoint)
+        {
+            this._startingPoint = startingPoint;
+        }
+
+        public string Generate()
+        {
+            long elapsedTicks = DateTime.Now.Ticks - this._startingPoint.Ticks;
+            return elapsedTicks.ToString(CultureInfo.InvariantCulture).GenerateHash();
+        }
     }
 }

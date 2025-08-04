@@ -1,23 +1,11 @@
-using System.ComponentModel.DataAnnotations.Schema;
-using System.ComponentModel.DataAnnotations;
-
-namespace BankSystem.Services.Models;
-[Table("AccountOwnerTotalBalance")]
-public class AccountOwnerTotalBalanceModel
+namespace BankSystem.Services.Models
 {
-    [Key]
-    [Column("AccountOwnerId")]
-    public int AccountOwnerId { get; set; }
-
-    [Column("FirstName")]
-    public string FirstName { get; set; }
-
-    [Column("LastName")]
-    public string LastName { get; set; }
-
-    [Column("CurrencyCode")]
-    public string CurrencyCode { get; set; }
-
-    [Column("Total")]
-    public decimal Total { get; set; }
+    public class AccountOwnerTotalBalanceModel
+    {
+        public int AccountOwnerId { get; set; }
+        public string FirstName { get; set; } = null!;
+        public string LastName { get; set; } = null!;
+        public string CurrencyCode { get; set; } = null!;
+        public decimal Total { get; set; }
+    }
 }

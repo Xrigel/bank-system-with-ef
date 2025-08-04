@@ -1,35 +1,59 @@
 using BankSystem.EF.Entities;
-using BankSystem.Services.Models;
+using Microsoft.EntityFrameworkCore;
 
-namespace BankSystem.Services.Services;
-public class OwnerService : IDisposable
+namespace BankSystem.Services.Services
 {
-    private readonly BankContext _context;
-
-    public OwnerService(BankContext context)
+    public class AccountOwnerTotalBalanceModel
     {
-        this._context = context ?? throw new ArgumentNullException(nameof(context));
+        public int AccountOwnerId { get; set; }
+        public string FirstName { get; set; } = string.Empty;
+        public string LastName { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+        public decimal Total { get; set; }
     }
 
-    public IReadOnlyList<AccountOwnerTotalBalanceModel> GetAccountOwnersTotalBalance()
+    public class OwnerService : IDisposable
     {
-        return this._context.AccountOwners
-            .Select(a => new AccountOwnerTotalBalanceModel
+        private readonly BankContext _dbContext;
+        private bool _disposed;
+
+        public OwnerService(BankContext dbContext)
+        {
+            this._dbContext = dbContext;
+        }
+
+        public async Task<IReadOnlyList<AccountOwnerTotalBalanceModel>> GetAccountOwnersTotalBalance()
+        {
+            return await this._dbContext.AccountOwners
+                .Include(ao => ao.BankAccounts)
+                .Select(ao => new AccountOwnerTotalBalanceModel
+                {
+                    AccountOwnerId = ao.Id,
+                    FirstName = ao.FirstName,
+                    LastName = ao.LastName,
+                    Email = ao.Email,
+                    Total = ao.BankAccounts.Sum(ba => ba.Balance)
+                })
+                .ToListAsync();
+        }
+
+        protected virtual void Dispose(bool disposing)
+        {
+            if (!this._disposed)
             {
-                AccountOwnerId = a.Id,
-                FirstName = a.FirstName,
-                LastName = a.LastName,
-                CurrencyCode = a.BankAccounts.FirstOrDefault().CurrencyCode.CurrenciesCode,
-                Total = (decimal)a.BankAccounts.Sum(b => (double)b.Balance)
-            })
-            .OrderByDescending(a => (double)a.Total)
-            .ToList()
-            .AsReadOnly();
-    }
+                if (disposing)
+                {
+                    this._dbContext.Dispose();
+                }
 
-    public void Dispose()
-    {
-        GC.SuppressFinalize(this);
-        this._context?.Dispose();
+                this._disposed = true;
+            }
+        }
+
+        public void Dispose()
+        {
+            this.Dispose(true);
+            GC.SuppressFinalize(this);
+        }
     }
 }
