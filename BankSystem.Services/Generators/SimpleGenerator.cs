@@ -1,31 +1,21 @@
-using System.Globalization;
-using System.Security.Cryptography;
-using System.Text;
-
-namespace BankSystem.Services.Generators;
-
-public class SimpleGenerator : IUniqueNumberGenerator
+namespace BankSystem.Services.Generators
 {
-    private int lastNumber = 1234567890;
-
-    private SimpleGenerator() { }
-
-    static SimpleGenerator()
+    public sealed class SimpleGenerator : IUniqueNumberGenerator
     {
-        Instance = new SimpleGenerator();
-    }
+        private int lastNumber = 1234567890;
 
-    public static SimpleGenerator Instance { get; private set; }
+        public static SimpleGenerator Instance { get; } = new SimpleGenerator();
 
-    public string Generate()
-    {
-        this.lastNumber++;
-        byte[] inputBytes = Encoding.UTF8.GetBytes(this.lastNumber.ToString(CultureInfo.InvariantCulture));
-        byte[] hashBytes = MD5.HashData(inputBytes);
-        return BitConverter.ToString(hashBytes).Replace("-", "").ToLower(CultureInfo.CurrentCulture);
+        private SimpleGenerator()
+        {
+        }
+
+        public string Generate()
+        {
+            int newNumber = Interlocked.Increment(ref this.lastNumber);
+#pragma warning disable CA1305 // Specify IFormatProvider
+            return newNumber.ToString();
+#pragma warning restore CA1305 // Specify IFormatProvider
+        }
     }
 }
-
-
-
-
